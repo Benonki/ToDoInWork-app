@@ -57,12 +57,12 @@ class AvailabilityService {
     return merged;
   }
 
-  async getBusyIntervals(userIds, from, to) {
+  async getBusyIntervals(userIds, from, to, db = this.prisma) {
     const ids = [...new Set(userIds)];
     const result = new Map(ids.map((id) => [id, []]));
     if (ids.length === 0) return result;
 
-    const tasks = await this.prisma.taskItem.findMany({
+    const tasks = await db.taskItem.findMany({
       where: { userId: { in: ids }, startTime: { lt: to }, endTime: { gt: from } },
       select: { userId: true, startTime: true, endTime: true },
     });
@@ -70,6 +70,14 @@ class AvailabilityService {
     for (const record of tasks) {
       result.get(record.userId)?.push(record);
     }
+    const reservations = await db.meetingParticipant.findMany({
+      where: {
+        userId: { in: ids }, status: { in: ["PENDING", "ACCEPTED"] },
+        meeting: { cancelledAt: null, startTime: { lt: to }, endTime: { gt: from } },
+      },
+      select: { userId: true, meeting: { select: { startTime: true, endTime: true } } },
+    });
+    for (const record of reservations) result.get(record.userId)?.push(record.meeting);
     for (const id of ids) {
       result.set(id, this.mergeIntervals(result.get(id), from, to));
     }

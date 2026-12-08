@@ -13,6 +13,9 @@ const AuthController = require("./controllers/AuthController");
 const UserController = require("./controllers/UserController");
 const TaskController = require("./controllers/TaskController");
 const TeamController = require("./controllers/TeamController");
+const MeetingService = require("./services/MeetingService");
+const MeetingController = require("./controllers/MeetingController");
+const createMeetingRoutes = require("./routes/meetingRoutes");
 const TeamAccess = require("./lib/TeamAccess");
 const createAuthRoutes = require("./routes/authRoutes");
 const createUserRoutes = require("./routes/userRoutes");
@@ -32,6 +35,7 @@ const access = new TeamAccess(prisma);
 const teams = new TeamService(prisma, access);
 const availability = new AvailabilityService(prisma, access);
 const teamController = new TeamController(teams, availability);
+const meetings = new MeetingService(prisma, access, availability);
 
 app.get("/", (_req, res) => res.json({ message: "hello world!" }));
 app.use("/auth", createAuthRoutes(new AuthController(new AuthService(users))));
@@ -39,6 +43,7 @@ app.use("/users", createUserRoutes(new UserController(new UserService(users))));
 app.use("/tasks", createTaskRoutes(new TaskController(new TaskService(users, tasks))));
 app.use("/teams", createTeamRoutes(teamController));
 app.use("/invitations", createInvitationRoutes(teamController));
+app.use("/meetings", createMeetingRoutes(new MeetingController(meetings)));
 
 app.use((error, _req, res, _next) => {
   if (error.type === "entity.parse.failed") {
@@ -53,4 +58,5 @@ app.use((error, _req, res, _next) => {
 
 app.listen(PORT, () => {
   console.log(`Server running on port: ${PORT}`);
+  meetings.startAutoAcceptance();
 });

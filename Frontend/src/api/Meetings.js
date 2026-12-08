@@ -1,0 +1,10 @@
+import { apiFetch } from "../services/api";
+const write = (method, body) => ({ method, ...(body ? { body: JSON.stringify(body) } : {}) });
+export const getMeetings = (signal) => apiFetch("/meetings", { signal });
+export const getDayMeetings = (from, to, signal) => apiFetch(`/meetings?${new URLSearchParams({ from, to })}`, { signal });
+export const suggestMeetings = (data) => apiFetch("/meetings/suggestions", write("POST", data));
+export const createMeeting = (data) => apiFetch("/meetings", write("POST", data));
+export const answerMeeting = (id, status) => apiFetch(`/meetings/${encodeURIComponent(id)}/response`, write("PATCH", { status }));
+export const cancelMeeting = (id) => apiFetch(`/meetings/${encodeURIComponent(id)}/cancel`, write("PATCH"));
+export const getMeetingNotifications = (signal) => apiFetch("/meetings/notifications", { signal });
+export const readMeetingNotifications = () => apiFetch("/meetings/notifications/read", write("PATCH"));

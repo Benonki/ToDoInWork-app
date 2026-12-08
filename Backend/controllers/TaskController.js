@@ -1,3 +1,5 @@
+const AppError = require("../lib/AppError");
+
 class TaskController {
   constructor(taskService) {
     this.taskService = taskService;
@@ -15,6 +17,7 @@ class TaskController {
       const tasks = await this.taskService.getTasksByDate(uid, date);
       return res.json({ tasks });
     } catch (error) {
+      if (error instanceof AppError) return res.status(error.status).json({ message: error.message });
       console.error("Get tasks error:", error);
       return res.status(500).json({ message: "Nie udalo sie pobrac zadan" });
     }
@@ -43,6 +46,7 @@ class TaskController {
 
       return res.status(201).json({ task });
     } catch (error) {
+      if (error instanceof AppError) return res.status(error.status).json({ message: error.message });
       console.error("Create task error:", error);
       return res.status(500).json({ message: "Nie udalo sie utworzyc zadania" });
     }
@@ -61,6 +65,7 @@ class TaskController {
 
       return res.json({ task });
     } catch (error) {
+      if (error instanceof AppError) return res.status(error.status).json({ message: error.message });
       console.error("Update task error:", error);
       return res.status(500).json({
         message: "Nie udalo sie zaktualizowac zadania",
@@ -81,6 +86,7 @@ class TaskController {
 
       return res.json({ message: "Zadanie usuniete" });
     } catch (error) {
+      if (error instanceof AppError) return res.status(error.status).json({ message: error.message });
       console.error("Delete task error:", error);
       return res.status(500).json({ message: "Nie udalo sie usunac zadania" });
     }

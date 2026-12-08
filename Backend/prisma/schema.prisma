@@ -8,15 +8,18 @@ datasource db {
 }
 
 model User {
-  id                 String           @id @default(uuid())
-  firebaseUid        String           @unique
-  email              String           @unique
-  displayName        String?
-  firstName          String           @default("Imie...")
-  lastName           String           @default("Nazwisko...")
-  taskItems          TaskItem[]
-  teamMemberships    TeamMember[]
-  createdInvitations TeamInvitation[] @relation("InvitationCreator")
+  id                   String                @id @default(uuid())
+  firebaseUid          String                @unique
+  email                String                @unique
+  displayName          String?
+  firstName            String                @default("Imie...")
+  lastName             String                @default("Nazwisko...")
+  taskItems            TaskItem[]
+  teamMemberships      TeamMember[]
+  createdInvitations   TeamInvitation[]      @relation("InvitationCreator")
+  organizedMeetings    Meeting[]             @relation("MeetingOrganizer")
+  meetingParticipants  MeetingParticipant[]
+  meetingNotifications MeetingNotification[]
 }
 
 model TaskItem {
@@ -47,6 +50,7 @@ model Team {
   updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
   members     TeamMember[]
   invitations TeamInvitation[]
+  meetings    Meeting[]
 }
 
 model TeamMember {
@@ -75,4 +79,57 @@ model TeamInvitation {
   createdBy   User      @relation("InvitationCreator", fields: [createdById], references: [id], onDelete: Cascade)
 
   @@index([teamId, expiresAt])
+}
+
+enum MeetingResponse {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model Meeting {
+  id            String                @id @default(uuid())
+  teamId        String?
+  organizerId   String
+  title         String                @db.VarChar(150)
+  startTime     DateTime              @db.Timestamptz(3)
+  endTime       DateTime              @db.Timestamptz(3)
+  createdAt     DateTime              @default(now()) @db.Timestamptz(3)
+  respondBy     DateTime              @db.Timestamptz(3)
+  cancelledAt   DateTime?             @db.Timestamptz(3)
+  team          Team?                 @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  organizer     User                  @relation("MeetingOrganizer", fields: [organizerId], references: [id], onDelete: Cascade)
+  participants  MeetingParticipant[]
+  notifications MeetingNotification[]
+
+  @@index([teamId])
+  @@index([organizerId, startTime])
+  @@index([startTime, endTime])
+}
+
+model MeetingParticipant {
+  meetingId   String
+  userId      String
+  status      MeetingResponse @default(PENDING)
+  respondedAt DateTime?       @db.Timestamptz(3)
+  automatic   Boolean         @default(false)
+  meeting     Meeting         @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([meetingId, userId])
+  @@index([userId, status])
+  @@index([status, meetingId])
+}
+
+model MeetingNotification {
+  id        String    @id @default(uuid())
+  userId    String
+  meetingId String
+  message   String
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  readAt    DateTime? @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  meeting   Meeting   @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
 }
