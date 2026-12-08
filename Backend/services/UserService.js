@@ -12,7 +12,7 @@ class UserService {
       return null;
     }
 
-    return this.withProfileInfoDefaults(user);
+    return ProfileInfo.toResponse(user);
   }
 
   async updateProfile(uid, infoData) {
@@ -22,20 +22,13 @@ class UserService {
       return null;
     }
 
-    const info = new ProfileInfo(infoData).validateRequired();
+    const info = ProfileInfo.validateRequired(infoData);
     const updatedUser = await this.userRepository.updateInfoByFirebaseUid(
       uid,
       info,
     );
 
-    return this.withProfileInfoDefaults(updatedUser);
-  }
-
-  withProfileInfoDefaults(user) {
-    return {
-      ...user,
-      info: new ProfileInfo(user.info).withDefaults(),
-    };
+    return ProfileInfo.toResponse(updatedUser);
   }
 }
 

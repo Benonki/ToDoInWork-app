@@ -12,20 +12,11 @@ model User {
   firebaseUid        String           @unique
   email              String           @unique
   displayName        String?
-  info               Json?
-  tasks              Task[]
+  firstName          String           @default("Imie...")
+  lastName           String           @default("Nazwisko...")
   taskItems          TaskItem[]
   teamMemberships    TeamMember[]
   createdInvitations TeamInvitation[] @relation("InvitationCreator")
-}
-
-model Task {
-  id     String   @id @default(uuid())
-  userId String
-  date   DateTime
-  tasks  Json
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model TaskItem {

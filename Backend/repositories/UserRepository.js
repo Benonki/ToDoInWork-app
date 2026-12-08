@@ -21,7 +21,10 @@ class UserRepository {
   }
 
   async updateInfoByFirebaseUid(firebaseUid, info) {
-    return this.updateByFirebaseUid(firebaseUid, { info });
+    return this.updateByFirebaseUid(firebaseUid, {
+      firstName: info.firstName,
+      lastName: info.lastName,
+    });
   }
 }
 

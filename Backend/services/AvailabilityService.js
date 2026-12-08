@@ -4,13 +4,9 @@ const MINUTE = 60 * 1000;
 const MAX_RANGE = 31 * 24 * 60 * MINUTE;
 
 class AvailabilityService {
-  constructor(prisma, access, storageMode = process.env.TASK_STORAGE_MODE) {
+  constructor(prisma, access) {
     this.prisma = prisma;
     this.access = access;
-    this.storageMode = String(storageMode || "jsonb").trim().toLowerCase();
-    if (!["jsonb", "relational"].includes(this.storageMode)) {
-      throw new Error("Nieprawidłowy TASK_STORAGE_MODE. Użyj jsonb albo relational.");
-    }
   }
 
   parseTimestamp(value, field) {
@@ -66,21 +62,13 @@ class AvailabilityService {
     const result = new Map(ids.map((id) => [id, []]));
     if (ids.length === 0) return result;
 
-    const tasks = await (this.storageMode === "relational"
-      ? this.prisma.taskItem.findMany({
-          where: { userId: { in: ids }, startTime: { lt: to }, endTime: { gt: from } },
-          select: { userId: true, startTime: true, endTime: true },
-        })
-      : this.prisma.task.findMany({
-          where: { userId: { in: ids } },
-          select: { userId: true, tasks: true },
-        }));
+    const tasks = await this.prisma.taskItem.findMany({
+      where: { userId: { in: ids }, startTime: { lt: to }, endTime: { gt: from } },
+      select: { userId: true, startTime: true, endTime: true },
+    });
 
     for (const record of tasks) {
-      const busy = result.get(record.userId);
-      if (!busy) continue;
-      if (this.storageMode === "relational") busy.push(record);
-      else if (Array.isArray(record.tasks)) busy.push(...record.tasks);
+      result.get(record.userId)?.push(record);
     }
     for (const id of ids) {
       result.set(id, this.mergeIntervals(result.get(id), from, to));

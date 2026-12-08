@@ -19,17 +19,15 @@ class AuthService {
         firebaseUid: uid,
         email,
         displayName: name || null,
-        info: ProfileInfo.getDefaults(),
       });
     } else {
       user = await this.userRepository.updateByFirebaseUid(uid, {
         email,
         displayName: name || user.displayName,
-        info: new ProfileInfo(user.info).withDefaults(),
       });
     }
 
-    return user;
+    return ProfileInfo.toResponse(user);
   }
 
   async getMe(firebaseUser) {
@@ -39,7 +37,7 @@ class AuthService {
       throw new Error("Nie znaleziono użytkownika");
     }
 
-    return user;
+    return ProfileInfo.toResponse(user);
   }
 }
 
