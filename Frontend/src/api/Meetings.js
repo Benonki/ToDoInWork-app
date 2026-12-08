@@ -1,4 +1,4 @@
-import { apiFetch } from "../services/api";
+import { apiFetch } from "./api.js";
 const write = (method, body) => ({ method, ...(body ? { body: JSON.stringify(body) } : {}) });
 export const getMeetings = (signal) => apiFetch("/meetings", { signal });
 export const getDayMeetings = (from, to, signal) => apiFetch(`/meetings?${new URLSearchParams({ from, to })}`, { signal });

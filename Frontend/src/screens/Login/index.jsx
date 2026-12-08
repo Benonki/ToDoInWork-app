@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../../firebase/auth";
-import { apiFetch } from "../../services/api";
+import { apiFetch } from "../../api/api.js";
 import "./index.css";
 
 function Login() {

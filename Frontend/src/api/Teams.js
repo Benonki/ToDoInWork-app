@@ -1,4 +1,4 @@
-import { apiFetch } from "../services/api";
+import { apiFetch } from "./api.js";
 
 const teamPath = (id) => `/teams/${encodeURIComponent(id)}`;
 const write = (method, body) => ({ method, ...(body ? { body: JSON.stringify(body) } : {}) });

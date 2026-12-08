@@ -1,4 +1,4 @@
-import { apiFetch } from '../services/api';
+import { apiFetch } from './api.js';
 
 export async function getProfile() {
     return apiFetch('/users/profile');

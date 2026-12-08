@@ -1,6 +1,6 @@
-import { auth } from "../firebase/firebase";
+import { auth } from "../firebase/firebase.js";
 
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "");
+const API_URL = ("http://localhost:3000").replace(/\/$/, "");
 
 export async function apiFetch(endpoint, options = {}) {
   const currentUser = auth.currentUser;
