@@ -1,7 +1,7 @@
 import { apiFetch } from '../services/api';
 
-export async function getTasks(date) {
-    return apiFetch(`/tasks?date=${date}`);
+export async function getTasks(date, signal) {
+    return apiFetch(`/tasks?date=${date}`, { signal });
 }
 
 export async function createTask(taskData) {

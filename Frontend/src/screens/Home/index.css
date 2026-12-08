@@ -51,6 +51,10 @@
   width: 100%;
 }
 
+.home-teams-link { margin-top: 18px; color: #185fa5; }
+.home-load-error { border: 1px solid #e8bbb5; background: #fff1ef; border-radius: 12px; padding: 20px; color: #9c2929; }
+.home-load-error button { margin-top: 12px; border: 0; border-radius: 7px; padding: 9px 14px; background: #185fa5; color: white; cursor: pointer; }
+
 @media (max-width: 768px) {
   .wrapper {
     grid-template-columns: 1fr;

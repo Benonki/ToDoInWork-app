@@ -10,12 +10,6 @@ const PREDEFINED_COLORS = [
     { id: 5, color: '#9B5CE2', name: 'Fioletowy' }
 ];
 
-const getTagName = (tag) => {
-    if (typeof tag === 'string') return tag;
-    if (tag && typeof tag === 'object') return tag.name || tag.label || tag.value || '';
-    return '';
-};
-
 export default function DayTimeline({ date, tasks, onAddTask, onUpdateTask, onDeleteTask }) {
     const [showForm, setShowForm] = useState(false);
     const [editingTask, setEditingTask] = useState(null);
@@ -24,6 +18,8 @@ export default function DayTimeline({ date, tasks, onAddTask, onUpdateTask, onDe
     const [selectionEnd, setSelectionEnd] = useState(null);
     const [isDragging, setIsDragging] = useState(false);
     const [prefilledTime, setPrefilledTime] = useState(null);
+    const [actionError, setActionError] = useState("");
+    const [saving, setSaving] = useState(false);
     const timelineRef = useRef(null);
     const hours = Array.from({ length: 24 }, (_, i) => i);
 
@@ -125,8 +121,12 @@ export default function DayTimeline({ date, tasks, onAddTask, onUpdateTask, onDe
     );
 
     const getTaskStyle = (task) => {
-        const startHour = new Date(task.startTime).getHours() + new Date(task.startTime).getMinutes() / 60;
-        const endHour = new Date(task.endTime).getHours() + new Date(task.endTime).getMinutes() / 60;
+        const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const dayEnd = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+        const start = new Date(Math.max(new Date(task.startTime).getTime(), dayStart.getTime()));
+        const end = new Date(Math.min(new Date(task.endTime).getTime(), dayEnd.getTime()));
+        const startHour = start.getHours() + start.getMinutes() / 60;
+        const endHour = end.getTime() === dayEnd.getTime() ? 24 : end.getHours() + end.getMinutes() / 60;
         const duration = endHour - startHour;
 
         const position = taskPositions[task._id];
@@ -212,6 +212,8 @@ export default function DayTimeline({ date, tasks, onAddTask, onUpdateTask, onDe
     };
 
     const handleFormSubmit = async (formData) => {
+        if (saving) return;
+        setActionError("");
         const year = date.getFullYear();
         const month = date.getMonth();
         const day = date.getDate();
@@ -230,22 +232,28 @@ export default function DayTimeline({ date, tasks, onAddTask, onUpdateTask, onDe
             endTime: endTime.toISOString(),
             title: formData.title,
             description: formData.description,
-            color: formData.color,
-            tags: formData.tags || []
+            color: formData.color
         };
 
-        if (editingTask) {
-            await onUpdateTask(editingTask._id, taskData);
-        } else {
-            await onAddTask(taskData);
+        setSaving(true);
+        try {
+            if (editingTask) {
+                await onUpdateTask(editingTask._id, taskData);
+            } else {
+                await onAddTask(taskData);
+            }
+            setShowForm(false);
+            setEditingTask(null);
+            setPrefilledTime(null);
+        } catch (error) {
+            setActionError(error.message || "Nie udało się zapisać zadania.");
+        } finally {
+            setSaving(false);
         }
-
-        setShowForm(false);
-        setEditingTask(null);
-        setPrefilledTime(null);
     };
 
     const handleTaskClick = (task) => {
+        if (saving) return;
         setEditingTask(task);
         setPrefilledTime(null);
         setShowForm(true);
@@ -254,7 +262,11 @@ export default function DayTimeline({ date, tasks, onAddTask, onUpdateTask, onDe
     const handleDeleteClick = async (taskId, e) => {
         e.stopPropagation();
         if (window.confirm('Czy na pewno chcesz usunąć to zadanie?')) {
-            await onDeleteTask(date.toISOString(), taskId);
+            try {
+                await onDeleteTask(date.toISOString(), taskId);
+            } catch (error) {
+                setActionError(error.message || "Nie udało się usunąć zadania.");
+            }
         }
     };
 
@@ -282,8 +294,11 @@ export default function DayTimeline({ date, tasks, onAddTask, onUpdateTask, onDe
                 </button>
             </div>
 
+            {actionError && <p className="timeline-error" role="alert">{actionError}</p>}
+            {saving && <p role="status">Zapisywanie zadania…</p>}
             {showForm && (
                 <TaskForm
+                    key={editingTask?._id || (prefilledTime ? `${prefilledTime.startTime}-${prefilledTime.endTime}` : "new")}
                     onSubmit={handleFormSubmit}
                     onCancel={() => {
                         setShowForm(false);
@@ -304,10 +319,7 @@ export default function DayTimeline({ date, tasks, onAddTask, onUpdateTask, onDe
                         }),
                         title: editingTask.title,
                         description: editingTask.description,
-                        color: editingTask.color,
-                        tags: Array.isArray(editingTask.tags)
-                            ? editingTask.tags.map(getTagName).filter(Boolean)
-                            : []
+                        color: editingTask.color
                     } : null)}
                 />
             )}
@@ -361,16 +373,6 @@ export default function DayTimeline({ date, tasks, onAddTask, onUpdateTask, onDe
                                     <span className="task-title">{task.title}</span>
                                     {task.description && (
                                         <span className="task-desc">{task.description}</span>
-                                    )}
-                                    {Array.isArray(task.tags) && task.tags.length > 0 && (
-                                        <div className="task-tags">
-                                            {task.tags.slice(0, 3).map((tag) => {
-                                                const tagName = getTagName(tag);
-                                                return tagName ? (
-                                                    <span key={tagName} className="task-tag">#{tagName}</span>
-                                                ) : null;
-                                            })}
-                                        </div>
                                     )}
                                 </div>
                                 <button

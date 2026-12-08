@@ -158,26 +158,6 @@
     text-overflow: ellipsis;
 }
 
-
-
-.task-tags {
-    display: flex;
-    gap: 3px;
-    flex-wrap: wrap;
-    margin-top: 2px;
-    overflow: hidden;
-}
-
-.task-tag {
-    background: rgba(255, 255, 255, 0.25);
-    color: white;
-    border-radius: 999px;
-    padding: 1px 5px;
-    font-size: 8px;
-    line-height: 1.4;
-    white-space: nowrap;
-}
-
 .btn-delete {
     background: rgba(255, 255, 255, 0.3);
     color: white;
@@ -196,29 +176,11 @@
     opacity: 0;
 }
 
-.task-block:hover 
-
-.task-tags {
-    display: flex;
-    gap: 3px;
-    flex-wrap: wrap;
-    margin-top: 2px;
-    overflow: hidden;
-}
-
-.task-tag {
-    background: rgba(255, 255, 255, 0.25);
-    color: white;
-    border-radius: 999px;
-    padding: 1px 5px;
-    font-size: 8px;
-    line-height: 1.4;
-    white-space: nowrap;
-}
-
-.btn-delete {
+.task-block:hover .btn-delete {
     opacity: 1;
 }
+
+.timeline-error { background: #fff0ed; color: #9c2929; padding: 12px; border-radius: 8px; margin-bottom: 12px; }
 
 .btn-delete:hover {
     background: rgba(255, 0, 0, 0.8);

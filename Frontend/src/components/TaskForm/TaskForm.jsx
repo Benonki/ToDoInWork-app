@@ -2,46 +2,17 @@ import { useState } from "react";
 import "./TaskForm.css";
 
 export default function TaskForm({ onSubmit, onCancel, initialData = null, predefinedColors = [] }) {
-    const getTagName = (tag) => {
-        if (typeof tag === "string") return tag;
-        if (tag && typeof tag === "object") return tag.name || tag.label || tag.value || "";
-        return "";
-    };
-
     const [formData, setFormData] = useState({
         startTime: initialData?.startTime || "09:00",
         endTime: initialData?.endTime || "10:00",
         title: initialData?.title || "",
         description: initialData?.description || "",
-        color: initialData?.color || predefinedColors[0]?.color || "#4A90E2",
-        tags: Array.isArray(initialData?.tags)
-            ? initialData.tags.map(getTagName).filter(Boolean).join(", ")
-            : initialData?.tags || ""
+        color: initialData?.color || predefinedColors[0]?.color || "#4A90E2"
     });
-
-    const parseTags = (tagsText) => {
-        const uniqueTags = new Map();
-
-        String(tagsText || "")
-            .split(",")
-            .map((tag) => tag.trim().replace(/^#/, ""))
-            .filter(Boolean)
-            .forEach((tag) => {
-                const key = tag.toLowerCase();
-                if (!uniqueTags.has(key)) {
-                    uniqueTags.set(key, tag);
-                }
-            });
-
-        return Array.from(uniqueTags.values()).slice(0, 10);
-    };
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        onSubmit({
-            ...formData,
-            tags: parseTags(formData.tags)
-        });
+        onSubmit(formData);
     };
 
     return (
@@ -86,17 +57,6 @@ export default function TaskForm({ onSubmit, onCancel, initialData = null, prede
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     placeholder="Opis zadania (opcjonalnie)"
                 />
-            </div>
-
-            <div className="form-group">
-                <label>Tagi:</label>
-                <input
-                    type="text"
-                    value={formData.tags}
-                    onChange={(e) => setFormData({ ...formData, tags: e.target.value })}
-                    placeholder="Np. studia, ważne, projekt"
-                />
-                <small className="form-hint">Wpisz tagi po przecinku. Maksymalnie zostanie zapisanych 10 tagów.</small>
             </div>
 
             <div className="form-group">

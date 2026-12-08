@@ -23,7 +23,7 @@ class TaskController {
   createTask = async (req, res) => {
     try {
       const { uid } = req.firebaseUser;
-      const { date, startTime, endTime, title, description, color, tags } =
+      const { date, startTime, endTime, title, description, color } =
         req.body;
 
       if (!date || !startTime || !endTime) {
@@ -39,7 +39,6 @@ class TaskController {
         title,
         description,
         color,
-        tags,
       });
 
       return res.status(201).json({ task });

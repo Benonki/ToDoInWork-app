@@ -3,7 +3,6 @@
 
 # dependencies
 Frontend/node_modules/
-BackendMongo/node_modules/
 BackendPostgreSQL/node_modules/
 
 # Native
@@ -27,12 +26,9 @@ yarn-error.*
 *.pem
 
 # env files
-BackendMongo/.env
-BackendMongo/*.env
 BackendPostgreSQL/.env
 BackendPostgreSQL/*.env
 **/.env
 
 BackendPostgreSQL/generated/prisma
-BackendMongo/serviceAccountKey.json
 BackendPostgreSQL/serviceAccountKey.json

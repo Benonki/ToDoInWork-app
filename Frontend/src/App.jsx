@@ -3,6 +3,8 @@ import Login from "./screens/Login";
 import Register from "./screens/Register";
 import Home from "./screens/Home";
 import Profile from "./screens/Profile";
+import Teams from "./screens/Teams";
+import JoinTeam from "./screens/JoinTeam";
 import PrivateRoute from "./components/PrivateRoute/PrivateRoute";
 import Layout from "./components/Layout/layout";
 
@@ -22,6 +24,9 @@ function App() {
         >
           <Route path="/" element={<Home />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/teams" element={<Teams />} />
+          <Route path="/teams/:teamId" element={<Teams />} />
+          <Route path="/join/:token" element={<JoinTeam />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

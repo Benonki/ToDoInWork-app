@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { logoutUser, registerUser } from "../../firebase/auth";
 import { apiFetch } from "../../services/api";
 import "./index.css";
 
 function Register() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,7 +31,7 @@ function Register() {
 
       await logoutUser();
 
-      navigate("/login");
+      navigate("/login", { state: { from: location.state?.from }, replace: true });
     } catch (err) {
       setError(err.message || "Błąd rejestracji");
     }
@@ -98,7 +99,7 @@ function Register() {
 
         <p className="auth-link">
           Masz już konto?{" "}
-          <Link to="/login" className="auth-link-text">
+          <Link to="/login" state={{ from: location.state?.from }} className="auth-link-text">
             Zaloguj się
           </Link>
         </p>

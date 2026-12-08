@@ -8,13 +8,15 @@ datasource db {
 }
 
 model User {
-  id          String     @id @default(uuid())
-  firebaseUid String     @unique
-  email       String     @unique
-  displayName String?
-  info        Json?
-  tasks       Task[]
-  taskItems   TaskItem[]
+  id                 String           @id @default(uuid())
+  firebaseUid        String           @unique
+  email              String           @unique
+  displayName        String?
+  info               Json?
+  tasks              Task[]
+  taskItems          TaskItem[]
+  teamMemberships    TeamMember[]
+  createdInvitations TeamInvitation[] @relation("InvitationCreator")
 }
 
 model Task {
@@ -37,17 +39,49 @@ model TaskItem {
   color       String   @default("#4A90E2")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tags Tag[]
 
   @@index([userId, date])
   @@index([userId, startTime])
 }
 
-model Tag {
-  id             String     @id @default(uuid())
-  name           String
-  normalizedName String     @unique
-  createdAt      DateTime   @default(now())
-  updatedAt      DateTime   @updatedAt
-  taskItems      TaskItem[]
+enum TeamRole {
+  OWNER
+  MEMBER
+}
+
+model Team {
+  id          String           @id @default(uuid())
+  name        String           @db.VarChar(100)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+  members     TeamMember[]
+  invitations TeamInvitation[]
+}
+
+model TeamMember {
+  teamId            String
+  userId            String
+  role              TeamRole @default(MEMBER)
+  shareAvailability Boolean  @default(true)
+  joinedAt          DateTime @default(now()) @db.Timestamptz(3)
+  team              Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([teamId, userId])
+  @@index([userId])
+}
+
+model TeamInvitation {
+  id          String    @id @default(uuid())
+  teamId      String
+  createdById String
+  tokenHash   String    @unique
+  expiresAt   DateTime  @db.Timestamptz(3)
+  usedAt      DateTime? @db.Timestamptz(3)
+  revokedAt   DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  team        Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation("InvitationCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([teamId, expiresAt])
 }

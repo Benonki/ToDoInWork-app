@@ -1,6 +1,6 @@
 import { auth } from "../firebase/firebase";
 
-const API_URL = "http://localhost:3000";
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "");
 
 export async function apiFetch(endpoint, options = {}) {
   const currentUser = auth.currentUser;
@@ -25,5 +25,5 @@ export async function apiFetch(endpoint, options = {}) {
     throw new Error(errorData.message || "Błąd żądania");
   }
 
-  return response.json();
+  return response.status === 204 ? null : response.json();
 }

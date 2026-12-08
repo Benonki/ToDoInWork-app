@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../../firebase/auth";
 import { apiFetch } from "../../services/api";
 import "./index.css";
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from;
+  const target = typeof from === "string" && from.startsWith("/") && !from.startsWith("//") ? from : "/";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -23,7 +26,7 @@ function Login() {
         method: "POST",
       });
 
-      navigate("/");
+      navigate(target, { replace: true });
     } catch (err) {
       setError(err.message || "Błąd logowania");
     } finally {
@@ -76,7 +79,7 @@ function Login() {
 
         <p className="auth-link">
           Nie masz konta?{" "}
-          <Link to="/register" className="auth-link-text">
+          <Link to="/register" state={{ from: target }} className="auth-link-text">
             Zarejestruj się
           </Link>
         </p>

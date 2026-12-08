@@ -9,12 +9,10 @@ class TaskService {
   constructor(
     userRepository,
     taskRepository,
-    tagRepository,
     storageMode = process.env.TASK_STORAGE_MODE,
   ) {
     this.userRepository = userRepository;
     this.taskRepository = taskRepository;
-    this.tagRepository = tagRepository;
     this.storageMode = this.normalizeStorageMode(storageMode);
   }
 
@@ -87,7 +85,7 @@ class TaskService {
 
   async createJsonbTask(userId, taskData) {
     const taskDate = this.getTaskDate(taskData.date);
-    const newTask = await this.buildJsonbTaskPayload(taskData);
+    const newTask = this.buildJsonbTaskPayload(taskData);
 
     let taskDoc = await this.taskRepository.findByUserAndDate(userId, taskDate);
 
@@ -106,7 +104,7 @@ class TaskService {
   }
 
   async createRelationalTask(userId, taskData) {
-    const taskPayload = await this.buildRelationalTaskPayload(userId, taskData);
+    const taskPayload = this.buildRelationalTaskPayload(userId, taskData);
     const taskItem = await this.taskRepository.createTaskItem(taskPayload);
 
     return this.toResponseTask(taskItem);
@@ -133,8 +131,8 @@ class TaskService {
     if (taskIndex === -1) return null;
 
     const updatedTask = {
-      ...tasks[taskIndex],
-      ...(await this.buildJsonbUpdateFields(updateData)),
+      ...this.formatJsonbTaskForResponse(tasks[taskIndex]),
+      ...this.buildJsonbUpdateFields(updateData),
     };
 
     tasks[taskIndex] = updatedTask;
@@ -145,7 +143,7 @@ class TaskService {
   }
 
   async updateRelationalTask(userId, taskId, updateData) {
-    const updateFields = await this.buildRelationalUpdateFields(updateData);
+    const updateFields = this.buildRelationalUpdateFields(updateData);
 
     if (Object.keys(updateFields).length === 0) {
       const taskItem = await this.taskRepository.findTaskItemByIdAndUser(
@@ -209,9 +207,7 @@ class TaskService {
     );
   }
 
-  async buildJsonbTaskPayload(taskData) {
-    const tags = await this.findOrCreateTagDocuments(taskData.tags);
-
+  buildJsonbTaskPayload(taskData) {
     return {
       _id: randomUUID(),
       startTime: this.parseDateTime(taskData.startTime),
@@ -219,13 +215,11 @@ class TaskService {
       title: taskData.title || "",
       description: taskData.description || "",
       color: taskData.color || "#4A90E2",
-      tags: tags.map((tag) => tag.id),
     };
   }
 
-  async buildRelationalTaskPayload(userId, taskData) {
-    const tags = await this.findOrCreateTagDocuments(taskData.tags);
-    const payload = {
+  buildRelationalTaskPayload(userId, taskData) {
+    return {
       userId,
       date: this.getTaskDate(taskData.date),
       startTime: this.parseDateObject(taskData.startTime),
@@ -234,20 +228,10 @@ class TaskService {
       description: taskData.description || "",
       color: taskData.color || "#4A90E2",
     };
-
-    const tagConnectData = this.buildTagConnectData(tags);
-
-    if (tagConnectData.length > 0) {
-      payload.tags = {
-        connect: tagConnectData,
-      };
-    }
-
-    return payload;
   }
 
-  async buildJsonbUpdateFields(updateData) {
-    const updateFields = {
+  buildJsonbUpdateFields(updateData) {
+    return {
       ...(updateData.startTime && {
         startTime: this.parseDateTime(updateData.startTime),
       }),
@@ -260,17 +244,10 @@ class TaskService {
       }),
       ...(updateData.color !== undefined && { color: updateData.color }),
     };
-
-    if (updateData.tags !== undefined) {
-      const tags = await this.findOrCreateTagDocuments(updateData.tags);
-      updateFields.tags = tags.map((tag) => tag.id);
-    }
-
-    return updateFields;
   }
 
-  async buildRelationalUpdateFields(updateData) {
-    const updateFields = {
+  buildRelationalUpdateFields(updateData) {
+    return {
       ...(updateData.date && { date: this.getTaskDate(updateData.date) }),
       ...(updateData.startTime && {
         startTime: this.parseDateObject(updateData.startTime),
@@ -284,15 +261,6 @@ class TaskService {
       }),
       ...(updateData.color !== undefined && { color: updateData.color }),
     };
-
-    if (updateData.tags !== undefined) {
-      const tags = await this.findOrCreateTagDocuments(updateData.tags);
-      updateFields.tags = {
-        set: this.buildTagConnectData(tags),
-      };
-    }
-
-    return updateFields;
   }
 
   toResponseTask(taskItem) {
@@ -306,84 +274,25 @@ class TaskService {
       title: taskItem.title,
       description: taskItem.description,
       color: taskItem.color,
-      tags: Array.isArray(taskItem.tags)
-        ? taskItem.tags.map((tag) => tag.name).filter(Boolean)
-        : [],
     };
   }
 
-  async formatJsonbTasksForResponse(tasks) {
-    const tagIds = (tasks || []).flatMap((task) =>
-      Array.isArray(task.tags)
-        ? task.tags.map((tag) => this.getTagIdAsString(tag)).filter(Boolean)
-        : [],
-    );
-
-    const tagDocuments = await this.tagRepository.findByIds(tagIds);
-    const tagMap = new Map(tagDocuments.map((tag) => [tag.id, tag.name]));
-
-    return (tasks || []).map((task) => ({
-      ...task,
-      tags: Array.isArray(task.tags)
-        ? task.tags
-            .map((tag) => {
-              if (typeof tag === "object" && tag.name) {
-                return tag.name;
-              }
-
-              const tagId = this.getTagIdAsString(tag);
-
-              if (tagId) {
-                return tagMap.get(tagId) || null;
-              }
-
-              return typeof tag === "string" ? tag : null;
-            })
-            .filter(Boolean)
-        : [],
-    }));
+  formatJsonbTasksForResponse(tasks) {
+    return (tasks || []).map((task) => this.formatJsonbTaskForResponse(task));
   }
 
-  async formatJsonbTaskForResponse(task) {
-    const formattedTasks = await this.formatJsonbTasksForResponse(
-      task ? [task] : [],
-    );
+  formatJsonbTaskForResponse(task) {
+    if (!task) return null;
 
-    return formattedTasks[0] || null;
-  }
-
-  async findOrCreateTagDocuments(tags) {
-    return this.tagRepository.findOrCreateMany(tags);
-  }
-
-  buildTagConnectData(tags) {
-    return (tags || []).map((tag) => ({ id: tag.id }));
-  }
-
-  getTagIdAsString(tag) {
-    if (!tag) {
-      return null;
-    }
-
-    if (typeof tag === "object" && tag.id) {
-      return tag.id.toString();
-    }
-
-    if (typeof tag === "object" && tag._id) {
-      return tag._id.toString();
-    }
-
-    if (typeof tag === "string" && this.isLikelyUuid(tag)) {
-      return tag;
-    }
-
-    return null;
-  }
-
-  isLikelyUuid(value) {
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      value,
-    );
+    return {
+      _id: task._id,
+      ...(task.date !== undefined && { date: task.date }),
+      startTime: task.startTime,
+      endTime: task.endTime,
+      title: task.title,
+      description: task.description,
+      color: task.color,
+    };
   }
 
   getTaskList(taskDoc) {

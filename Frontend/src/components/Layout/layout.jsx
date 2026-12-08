@@ -26,6 +26,11 @@ const Layout = () => {
             </Link>
           </li>
           <li className="nav-item">
+            <Link to="/teams" className={`nav-link ${location.pathname.startsWith("/teams") ? "active" : ""}`}>
+              <span className="nav-text">Zespoły</span>
+            </Link>
+          </li>
+          <li className="nav-item">
             <Link to="/profile" className={`nav-link ${isActive("/profile")}`}>
               <span className="nav-text">Profil</span>
             </Link>
