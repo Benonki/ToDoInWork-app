@@ -1,4 +1,4 @@
-# ToDo App
+# To Do In Work App
 
 A ToDo app built with JavaScript and React that helps to manage our daily tasks in work, powered by an Express.js backend using Node.js with PostgreSQl as database.
 
