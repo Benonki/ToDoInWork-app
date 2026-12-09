@@ -52,7 +52,7 @@ A ToDo app built with JavaScript and React that helps to manage our daily tasks 
    ```bash
    npm run dev
    ```
-4. Open console nr 2 and get into `/Frontend`:
+4. Open console nr 2 and get into `Frontend`:
    ```bash
    cd Frontend
    ```
