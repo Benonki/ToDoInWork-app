@@ -44,9 +44,9 @@ A ToDo app built with JavaScript and React that helps to manage our daily tasks 
    ```
 ## 🚀 Running the App
 1. Configure your Database connection in `.env` file inside `Backend`.
-2. Open console nr 1 and get into selected `Backend`:
+2. Open console nr 1 and get into `Backend`:
     ```bash
-   cd BackendPostgreSQL
+   cd Backend
     ```
 3. Start Server (in console nr 1):
    ```bash
