@@ -65,5 +65,5 @@ A ToDo app built with JavaScript and React that helps to manage our daily tasks 
 ## 🖼️ Showcase
 
 <div align="center">
-  <img src="https://github.com/Benonki/Portfolio/blob/main/StronaGlowna/sc/ToDo.png" alt="Preview of My Project">
+  <img src="https://github.com/Benonki/Portfolio/blob/main/StronaGlowna/sc/ToDoInWork.png" alt="Preview of My Project">
 </div>
