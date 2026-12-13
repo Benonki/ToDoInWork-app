@@ -1,11 +1,12 @@
 import { useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import Calendar from "react-calendar";
-import MeetingCalendar from "../Meetings/MeetingCalendar";
+import useMeetingData from "../Meetings/useMeetingData";
+import { getDayMeetings } from "../../api/Meetings";
 import DayTimeline from "../../components/DayTimeline/DayTimeline";
 import { getTasks, createTask, updateTask, deleteTask } from "../../api/Tasks";
 import useRemoteData from "../../hooks/useRemoteData";
-import { dateInput } from "../../utils/dates";
+import { dateInput, dayBounds } from "../../utils/dates";
 import "react-calendar/dist/Calendar.css";
 import "./calendar.css";
 import "./index.css";
@@ -15,6 +16,12 @@ export default function Home() {
   const selectedDay = dateInput(selectedDate);
   const loader = useCallback((signal) => getTasks(selectedDay, signal), [selectedDay]);
   const { data, loading, error, reload } = useRemoteData(loader);
+
+  const meetingLoader = useCallback((signal) => {
+    const { from, to } = dayBounds(selectedDay);
+    return getDayMeetings(from, to, signal);
+  }, [selectedDay]);
+  const { data: meetingData, loading: meetingsLoading, error: meetingsError, refresh: refreshMeetings } = useMeetingData(meetingLoader, 5000);
 
   async function handleAddTask(taskData) { await createTask(taskData); reload(); }
   async function handleUpdateTask(taskId, taskData) { await updateTask(taskId, taskData); reload(); }
@@ -31,10 +38,11 @@ export default function Home() {
           <Link className="home-teams-link" to="/teams">Przejdź do planów zespołów</Link>
         </div>
       </div>
-      <MeetingCalendar day={selectedDay} />
+      {meetingsError && <div className="home-load-error" role="alert"><p>Nie udało się odświeżyć spotkań: {meetingsError}</p><button type="button" onClick={refreshMeetings}>Spróbuj ponownie</button></div>}
+      {meetingsLoading && <p role="status">Ładowanie spotkań…</p>}
       {error && <div className="home-load-error" role="alert"><p>{error}</p><button type="button" onClick={reload}>Spróbuj ponownie</button></div>}
       {loading && <div className="loading" role="status">Ładowanie zadań…</div>}
-      {data && <DayTimeline key={selectedDay} date={selectedDate} tasks={data.tasks || []} onAddTask={handleAddTask} onUpdateTask={handleUpdateTask} onDeleteTask={handleDeleteTask} />}
+      {data && <DayTimeline key={selectedDay} date={selectedDate} tasks={data.tasks || []} meetings={meetingData?.meetings || []} onAddTask={handleAddTask} onUpdateTask={handleUpdateTask} onDeleteTask={handleDeleteTask} />}
     </div>
   );
 }
