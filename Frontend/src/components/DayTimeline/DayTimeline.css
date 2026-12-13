@@ -111,7 +111,9 @@
 .task-block.meeting-block:hover { transform: none; box-shadow: none; }
 .meeting-block .task-content { flex-direction: row; align-items: center; gap: 8px; }
 .meeting-block .task-time { flex-shrink: 0; color: #fff; }
-.meeting-block .task-title { min-width: 0; }
+.meeting-block .task-title { min-width: 0; flex: 1 1 auto; }
+.meeting-block .meeting-team-name { font-size: 10px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; max-width: 48%; border-right: 1px solid rgba(255,255,255,.55); padding-right: 7px; }
+@media (max-width: 768px) { .meeting-block .task-content { gap: 4px; } .meeting-block .meeting-team-name { font-size: 9px; padding-right: 4px; } }
 
 @media (max-width: 768px) {
     .timeline-container { height: 400px; }

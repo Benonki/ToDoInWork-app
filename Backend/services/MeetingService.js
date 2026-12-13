@@ -4,7 +4,6 @@ const withTransaction = require("../lib/transaction");
 const MINUTE = 60_000;
 const AUTO_DELAY = 30 * MINUTE;
 const STEP = 15 * MINUTE;
-const MAX_SUGGESTIONS = 8;
 const userSelect = { id: true, displayName: true, email: true, firstName: true, lastName: true };
 const meetingInclude = {
   organizer: { select: userSelect },
@@ -23,15 +22,14 @@ function findFreeSlots(busy, from, to, duration, now = Date.now()) {
   let cursor = Math.ceil(start / STEP) * STEP;
   for (const interval of intervals) {
     if (interval.end <= cursor) continue;
-    while (cursor + length <= Math.min(interval.start, end) && slots.length < MAX_SUGGESTIONS) {
+    while (cursor + length <= Math.min(interval.start, end)) {
       slots.push({ startTime: new Date(cursor).toISOString(), endTime: new Date(cursor + length).toISOString() });
       cursor += STEP;
     }
-    if (slots.length >= MAX_SUGGESTIONS) return slots;
     cursor = Math.max(cursor, Math.ceil(interval.end / STEP) * STEP);
     if (cursor + length > end) return slots;
   }
-  while (cursor + length <= end && slots.length < MAX_SUGGESTIONS) {
+  while (cursor + length <= end) {
     slots.push({ startTime: new Date(cursor).toISOString(), endTime: new Date(cursor + length).toISOString() });
     cursor += STEP;
   }
@@ -64,13 +62,38 @@ class MeetingService {
     return value;
   }
 
+  dailyWindows(input, from, to) {
+    if (!Array.isArray(input.dailyWindows) || input.dailyWindows.length < 1 || input.dailyWindows.length > 31) {
+      throw new AppError(400, "Wybierz zakres od 1 do 31 dni i podaj godziny każdego dnia.");
+    }
+    const windows = input.dailyWindows.map(window => {
+      if (!window || typeof window !== "object") throw new AppError(400, "Nieprawidłowy zakres godzin.");
+      const range = this.availability.parseRange(window);
+      if (range.from < from || range.to > to || range.to <= range.from || range.to - range.from > 25 * 60 * MINUTE) {
+        throw new AppError(400, "Nieprawidłowy dzienny zakres godzin.");
+      }
+      return range;
+    });
+    for (let i = 1; i < windows.length; i++) {
+      if (windows[i].from < windows[i - 1].to) throw new AppError(400, "Dzienne zakresy godzin nie mogą się nakładać.");
+    }
+    if (+windows[0].from !== +from || +windows.at(-1).to !== +to) {
+      throw new AppError(400, "Dzienne zakresy nie odpowiadają wybranemu przedziałowi dat.");
+    }
+    return windows;
+  }
+
   async suggest(uid, input = {}) {
     const duration = this.duration(input.duration);
     const { from, to } = this.availability.parseRange(input);
+    const windows = this.dailyWindows(input, from, to);
     return withTransaction(this.prisma, async db => {
       const { ids } = await this.selectedUsers(uid, input, db);
       const busy = await this.availability.getBusyIntervals(ids, from, to, db);
-      return { slots: findFreeSlots([...busy.values()].flat(), from, to, duration) };
+      const intervals = [...busy.values()].flat();
+      const now = Date.now();
+      const slots = windows.flatMap(window => findFreeSlots(intervals, window.from, window.to, duration, now));
+      return { slots };
     });
   }
 
@@ -81,7 +104,10 @@ class MeetingService {
     const duration = this.duration(input.duration);
     if (endTime - startTime !== duration * MINUTE || +startTime % STEP !== 0) throw new AppError(400, "Termin nie odpowiada wybranemu czasowi trwania lub siatce 15 minut.");
     const { from, to } = this.availability.parseRange(input);
-    if (startTime < from || endTime > to) throw new AppError(400, "Termin nie mieści się w wybranym zakresie.");
+    const windows = this.dailyWindows(input, from, to);
+    if (!windows.some(window => startTime >= window.from && endTime <= window.to)) {
+      throw new AppError(400, "Spotkanie musi w całości mieścić się w wybranych godzinach jednego dnia.");
+    }
     return withTransaction(this.prisma, async db => {
       const { user, invitedIds, ids } = await this.selectedUsers(uid, input, db);
       const busy = await this.availability.getBusyIntervals(ids, startTime, endTime, db);

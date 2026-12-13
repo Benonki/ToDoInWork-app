@@ -173,6 +173,7 @@ export default function DayTimeline({ date, tasks, meetings = [], onAddTask, onU
         setShowForm(!showForm);
     };
     const timeLabel = value => new Date(value).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const meetingTeamName = event => event.team?.name || "Zespół usunięty";
     const eventTimeLabel = event => {
         const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
         const endOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
@@ -213,10 +214,11 @@ export default function DayTimeline({ date, tasks, meetings = [], onAddTask, onU
                             <div key={task.timelineId}
                                 className={`task-block${task.isMeeting ? ' meeting-block' : ''}`}
                                 style={getTaskStyle(task)}
-                                title={task.isMeeting ? `Spotkanie: ${task.title} (${eventTimeLabel(task)}). Zarządzaj w zakładce Spotkania.` : undefined}
+                                title={task.isMeeting ? `Spotkanie: ${task.title} (${eventTimeLabel(task)}). Zespół: ${meetingTeamName(task)}. Zarządzaj w zakładce Spotkania.` : undefined}
                                 onClick={task.isMeeting ? undefined : () => handleTaskClick(task)}>
                                 <div className="task-content">
                                     <span className="task-time">{eventTimeLabel(task)}</span>
+                                    {task.isMeeting && <span className="meeting-team-name">Zespół: {meetingTeamName(task)}</span>}
                                     <span className="task-title">{task.isMeeting ? `Spotkanie: ${task.title}` : task.title}</span>
                                     {!task.isMeeting && task.description && <span className="task-desc">{task.description}</span>}
                                 </div>

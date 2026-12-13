@@ -5,6 +5,7 @@ import { dateInput } from "../../utils/dates";
 import useMeetingData from "./useMeetingData";
 import "./index.css";
 
+const INITIAL_SLOT_COUNT = 8;
 const statusText = { PENDING: "Oczekuje", ACCEPTED: "Zaakceptowano", DECLINED: "Odrzucono" };
 const displayName = user => user?.displayName || user?.email || "Użytkownik";
 const dateTime = value => new Date(value).toLocaleString("pl-PL", { dateStyle: "medium", timeStyle: "short" });
@@ -21,17 +22,32 @@ function MeetingPlanner({ teamId, onCreated }) {
   const [toTime, setToTime] = useState("18:00");
   const [slots, setSlots] = useState(null);
   const [selected, setSelected] = useState("");
+  const [showAllSlots, setShowAllSlots] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
-  function invalidate() { setSlots(null); setSelected(""); setFailure(""); }
+  function invalidate() { setSlots(null); setSelected(""); setShowAllSlots(false); setFailure(""); }
   function change(setter, value) { setter(value); invalidate(); }
   function toggle(id) { change(setIds, ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]); }
   function payload() {
+    if (!fromDay || !toDay || fromDay > toDay || !fromTime || !toTime || fromTime >= toTime) {
+      throw new Error("Wybierz prawidłowy przedział dat i godzin. Godzina końcowa musi być późniejsza od początkowej.");
+    }
     const [y, m, d] = fromDay.split("-").map(Number);
     const [ey, em, ed] = toDay.split("-").map(Number);
     const [h, min] = fromTime.split(":").map(Number);
     const [eh, emin] = toTime.split(":").map(Number);
-    return { teamId, participantIds: ids, duration: Number(duration), from: new Date(y, m - 1, d, h, min).toISOString(), to: new Date(ey, em - 1, ed, eh, emin).toISOString() };
+    const last = new Date(ey, em - 1, ed, 12);
+    const dailyWindows = [];
+    for (const day = new Date(y, m - 1, d, 12); day <= last; day.setDate(day.getDate() + 1)) {
+      if (dailyWindows.length >= 31) throw new Error("Możesz wybrać najwyżej 31 dni.");
+      const parts = [day.getFullYear(), day.getMonth(), day.getDate()];
+      const from = new Date(...parts, h, min);
+      const to = new Date(...parts, eh, emin);
+      if (to <= from) throw new Error("Nieprawidłowy zakres godzin w wybranym dniu.");
+      dailyWindows.push({ from: from.toISOString(), to: to.toISOString() });
+    }
+    if (!dailyWindows.length) throw new Error("Wybierz prawidłowy przedział dat.");
+    return { teamId, participantIds: ids, duration: Number(duration), from: dailyWindows[0].from, to: dailyWindows.at(-1).to, dailyWindows };
   }
   async function search(event) {
     event.preventDefault(); invalidate(); setBusy(true);
@@ -46,7 +62,7 @@ function MeetingPlanner({ teamId, onCreated }) {
     try {
       await createMeeting({ ...payload(), ...slot, title: title.trim() });
       setTitle(""); invalidate(); onCreated();
-    } catch (e) { setFailure(e.message); setSlots(null); setSelected(""); }
+    } catch (e) { setFailure(e.message); setSlots(null); setSelected(""); setShowAllSlots(false); }
     finally { setBusy(false); }
   }
   if (loading) return <p>Ładowanie członków zespołu…</p>;
@@ -73,14 +89,23 @@ function MeetingPlanner({ teamId, onCreated }) {
         <label>Najwcześniej o godzinie<input type="time" value={fromTime} onChange={e => change(setFromTime, e.target.value)} required disabled={busy} /></label>
         <label>Najpóźniej do godziny<input type="time" value={toTime} onChange={e => change(setToTime, e.target.value)} required disabled={busy} /></label>
       </div>
-      <p className="meeting-muted">Zakres jest ciągły od pierwszej daty i godziny do ostatniej; przy wielu dniach obejmuje także noce. Maksymalnie 31 dni.</p>
+      <p className="meeting-muted">Wybrane godziny obowiązują osobno w każdym dniu. Spotkanie musi w całości zmieścić się w tym przedziale. Maksymalnie 31 dni.</p>
       <button disabled={busy || !ids.length || !title.trim()}>{busy ? "Przetwarzanie…" : "Znajdź wolne terminy"}</button>
     </form>
     {failure && <p className="meeting-error" role="alert">{failure}</p>}
     {slots && <div className="meeting-slots">
       <h3>Proponowane terminy</h3>
       {slots.length === 0 ? <p>Brak wspólnego wolnego terminu. Zmień zakres, czas trwania lub uczestników.</p> : <>
-        {slots.map(slot => <label key={slot.startTime} className="meeting-slot"><input type="radio" name="meeting-slot" value={slot.startTime} checked={selected === slot.startTime} onChange={() => setSelected(slot.startTime)} disabled={busy} /> {dateTime(slot.startTime)} – {dateTime(slot.endTime)}</label>)}
+        <div id="meeting-slot-list" className={`meeting-slot-list${showAllSlots ? " expanded" : ""}`}>
+          {(showAllSlots ? slots : slots.slice(0, INITIAL_SLOT_COUNT)).map(slot => <label key={slot.startTime} className="meeting-slot"><input type="radio" name="meeting-slot" value={slot.startTime} checked={selected === slot.startTime} onChange={() => setSelected(slot.startTime)} disabled={busy} /> {dateTime(slot.startTime)} – {dateTime(slot.endTime)}</label>)}
+        </div>
+        {slots.length > INITIAL_SLOT_COUNT && <div className="meeting-more-slots">
+          <p className="meeting-muted">{showAllSlots ? `Wszystkie możliwe terminy: ${slots.length}` : `+${slots.length - INITIAL_SLOT_COUNT} więcej możliwych terminów`}</p>
+          <button type="button" className="meeting-more-button" disabled={busy} aria-expanded={showAllSlots} aria-controls="meeting-slot-list" onClick={() => {
+            if (showAllSlots && !slots.slice(0, INITIAL_SLOT_COUNT).some(slot => slot.startTime === selected)) setSelected("");
+            setShowAllSlots(!showAllSlots);
+          }}>{showAllSlots ? "Pokaż mniej" : "Pokaż więcej terminów"}</button>
+        </div>}
         <button type="button" disabled={!selected || !title.trim() || busy} onClick={book}>Zarezerwuj i wyślij zaproszenia</button>
       </>}
     </div>}

@@ -35,3 +35,7 @@
 .meeting-calendar a { color: #185fa5; }
 .meeting-day-item { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; border-left: 4px solid #185fa5; background: #eef5fc; border-radius: 5px; padding: 12px; margin: 9px 0; }
 @media (max-width: 720px) { .meeting-fields { grid-template-columns: 1fr; } .meeting-panel { padding: 14px; } }
+
+.meeting-slot-list.expanded { max-height: 360px; overflow-y: auto; padding-right: 10px; }
+.meeting-more-slots { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 8px; }
+.meeting-panel .meeting-more-button { background: #edf5fd; color: #185fa5; border-color: #bed6ec; margin: 0; }
