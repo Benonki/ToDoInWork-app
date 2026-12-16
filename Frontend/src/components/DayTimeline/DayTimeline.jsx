@@ -44,6 +44,7 @@ export default function DayTimeline({ date, tasks, meetings = [], onAddTask, onU
         ...tasks.map(task => ({ ...task, isMeeting: false, timelineId: `task:${task._id}` })),
         ...meetings.filter(meeting => !meeting.cancelledAt).map(meeting => ({
             ...meeting,
+            title: meeting.partCount > 1 ? `${meeting.title} (część ${meeting.partNumber}/${meeting.partCount})` : meeting.title,
             timelineId: `meeting:${meeting.id}`,
             isMeeting: true,
             color: MEETING_COLOR

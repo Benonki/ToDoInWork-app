@@ -36,6 +36,24 @@
 .meeting-day-item { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; border-left: 4px solid #185fa5; background: #eef5fc; border-radius: 5px; padding: 12px; margin: 9px 0; }
 @media (max-width: 720px) { .meeting-fields { grid-template-columns: 1fr; } .meeting-panel { padding: 14px; } }
 
-.meeting-slot-list.expanded { max-height: 360px; overflow-y: auto; padding-right: 10px; }
+.meeting-slot-list { max-height: none; overflow: visible; }
 .meeting-more-slots { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 8px; }
 .meeting-panel .meeting-more-button { background: #edf5fd; color: #185fa5; border-color: #bed6ec; margin: 0; }
+
+.meeting-member-choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #e8eef5; flex-wrap: wrap; }
+.meeting-optional-check { color: #526371; }
+.meeting-panel .meeting-plan-option { align-items: flex-start; padding: 12px 8px; border-bottom: 1px solid #e8eef5; }
+.meeting-plan-option > input { margin-top: 3px; }
+.meeting-plan-details { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.meeting-plan-part { display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
+
+.meeting-results-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); gap: 24px; align-items: start; }
+.meeting-results-main { min-width: 0; }
+.meeting-result-filters { border: 1px solid #dfe8f1; background: #f6f9fc; border-radius: 12px; padding: 16px; margin-top: 8px; min-width: 0; }
+.meeting-result-filters h3 { margin-bottom: 12px; }
+.meeting-result-filters fieldset { border: 0; padding: 0; margin-top: 14px; min-width: 0; }
+.meeting-result-filters legend { font-weight: 600; font-size: .9rem; margin-bottom: 5px; }
+.meeting-result-filters .meeting-check { align-items: flex-start; line-height: 1.4; }
+.meeting-result-filters .meeting-check input { margin-top: 2px; }
+.meeting-result-filters .meeting-more-button { margin-top: 10px; }
+@media (max-width: 850px) { .meeting-results-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; } .meeting-result-filters { grid-row: 1; } }
