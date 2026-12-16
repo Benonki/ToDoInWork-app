@@ -54,11 +54,11 @@ function bestPart(range, length, busy, optionalIds) {
   return best;
 }
 
-function splitPlan(ranges, duration, busy, optionalIds) {
+function splitPlan(ranges, duration, busy, optionalIds, maxParts) {
   const ranked = [...ranges].sort((a, b) => (b.end - b.start) - (a.end - a.start) || a.start - b.start);
   let total = 0;
   let count = 0;
-  while (count < ranked.length && (total < duration || count < 2) && (count + 1) * MIN_PART <= duration) {
+  while (count < ranked.length && count < maxParts && (total < duration || count < 2) && (count + 1) * MIN_PART <= duration) {
     const range = ranked[count++];
     total += range.end - range.start;
   }
@@ -72,22 +72,121 @@ function splitPlan(ranges, duration, busy, optionalIds) {
   return parts.sort((a, b) => a.startTime.localeCompare(b.startTime));
 }
 
-function suggestPlans(busy, requiredIds, optionalIds, windows, duration, earliest) {
+function rankedRanges(ranges) {
+  return [...ranges].sort((a, b) => (b.end - b.start) - (a.end - a.start) || a.start - b.start);
+}
+
+function subtractParts(ranges, parts) {
+  let result = ranges;
+  for (const p of parts) {
+    const start = +new Date(p.startTime) / MINUTE;
+    const end = +new Date(p.endTime) / MINUTE;
+    result = result.flatMap(r => {
+      if (end <= r.start || start >= r.end) return [r];
+      return [{ start: r.start, end: start }, { start: end, end: r.end }].filter(x => x.end - x.start >= MIN_PART);
+    });
+  }
+  return result;
+}
+
+function allocateParts(ranges, duration, busy, optionalIds) {
+  if (!ranges.length || duration < ranges.length * MIN_PART || ranges.reduce((sum, r) => sum + r.end - r.start, 0) < duration) return null;
+  let remaining = duration;
+  return ranges.map((r, i) => {
+    const length = Math.min(r.end - r.start, remaining - (ranges.length - i - 1) * MIN_PART);
+    remaining -= length;
+    return bestPart(r, length, busy, optionalIds);
+  });
+}
+
+function mergeAdjacentParts(parts, windows) {
+  const sorted = [...parts].sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const merged = [];
+  for (const current of sorted) {
+    const previous = merged.at(-1);
+    const sameParticipants = previous && previous.optionalIds.length === current.optionalIds.length && previous.optionalIds.every(id => current.optionalIds.includes(id));
+    const sameWindow = previous && windows.some(window => +new Date(previous.startTime) >= +window.from && +new Date(current.endTime) <= +window.to);
+    if (previous && previous.endTime === current.startTime && sameParticipants && sameWindow) {
+      previous.endTime = current.endTime;
+      previous.duration = (+new Date(previous.endTime) - +new Date(previous.startTime)) / MINUTE;
+    } else {
+      merged.push({ ...current });
+    }
+  }
+  return merged;
+}
+
+function planData(parts, optionalIds, windows) {
+  parts = mergeAdjacentParts(parts, windows);
+  const id = parts.map(p => `${p.startTime}/${p.endTime}`).join('|');
+  const missingOptional = optionalIds.filter(id => parts.some(p => !p.optionalIds.includes(id))).length;
+  const optionalMinutes = parts.reduce((sum, p) => sum + p.duration * p.optionalIds.length, 0);
+  return { id, parts, allOptional: missingOptional === 0, optionalMinutes, missingOptional };
+}
+
+function candidateRanges(ranges) {
+  if (ranges.length <= 8) return ranges;
+  return [...new Set([...rankedRanges(ranges).slice(0, 8), ...ranges.slice(0, 4), ...ranges.slice(-4)])];
+}
+
+function mixedPlans(ranges, groups, duration, busy, optionalIds, maxParts, windows) {
+  if (!optionalIds.length || maxParts < 2) return [];
+  const best = new Map();
+  const keep = parts => {
+    if (!parts?.length || parts.length > maxParts || parts.reduce((sum, p) => sum + p.duration, 0) !== duration) return;
+    const plan = planData(parts, optionalIds, windows);
+    const key = `${plan.missingOptional}/${plan.parts.length}`;
+    const bucket = best.get(key) || [];
+    if (bucket.some(p => p.id === plan.id)) return;
+    bucket.push(plan);
+    bucket.sort(comparePlans);
+    best.set(key, bucket.slice(0, 4));
+  };
+  for (const groupRanges of groups) {
+    const ranked = rankedRanges(groupRanges);
+    for (const anchor of candidateRanges(groupRanges)) {
+      const ordered = [anchor, ...ranked.filter(r => r !== anchor)];
+      for (let count = 1; count < maxParts && count <= ordered.length && (count + 1) * MIN_PART <= duration; count++) {
+        const seeds = ordered.slice(0, count);
+        const capacity = seeds.reduce((sum, r) => sum + r.end - r.start, 0);
+        const covered = Math.min(capacity, duration - MIN_PART);
+        const seedParts = allocateParts(seeds, covered, busy, optionalIds);
+        if (!seedParts) continue;
+        const remaining = duration - covered;
+        const residual = subtractParts(ranges, seedParts);
+        const allowed = maxParts - seedParts.length;
+        const fitting = residual.filter(r => r.end - r.start >= remaining);
+        for (const r of candidateRanges(fitting)) {
+          const starts = new Set([r.start, r.end - remaining]);
+          const preferred = bestPart(r, remaining, busy, optionalIds);
+          if (preferred) starts.add(+new Date(preferred.startTime) / MINUTE);
+          for (const start of starts) keep([...seedParts, part(busy, optionalIds, start, remaining)]);
+        }
+        if (allowed > 1 && remaining >= 2 * MIN_PART) {
+          const rest = splitPlan(residual, remaining, busy, optionalIds, allowed);
+          if (rest) keep([...seedParts, ...rest]);
+        }
+      }
+    }
+  }
+  return [...best.values()].flat().map(p => p.parts);
+}
+
+function suggestPlans(busy, requiredIds, optionalIds, windows, duration, earliest, maxParts = 4) {
   const ranges = freeRanges(busy, requiredIds, windows, earliest);
   const plans = [];
   const seen = new Set();
   function add(parts) {
     if (!parts?.length) return;
-    const key = parts.map(p => `${p.startTime}/${p.endTime}`).join('|');
-    if (seen.has(key)) return;
-    seen.add(key);
-    const allOptional = parts.every(p => p.optionalIds.length === optionalIds.length);
-    const optionalMinutes = parts.reduce((sum, p) => sum + p.duration * p.optionalIds.length, 0);
-    plans.push({ id: key, parts, allOptional, optionalMinutes });
+    const plan = planData(parts, optionalIds, windows);
+    if (seen.has(plan.id)) return;
+    seen.add(plan.id);
+    plans.push(plan);
   }
   for (const range of ranges) {
     for (const start of startsFor(range, duration, busy, optionalIds)) add([part(busy, optionalIds, start, duration)]);
   }
+  if (maxParts === 1) return plans.sort(comparePlans);
   const groups = [[...requiredIds, ...optionalIds], requiredIds];
   if (optionalIds.length > 1) {
     for (const id of optionalIds) {
@@ -96,13 +195,21 @@ function suggestPlans(busy, requiredIds, optionalIds, windows, duration, earlies
     }
   }
   const used = new Set();
+  const optionalRanges = [];
   for (const ids of groups) {
     const key = [...ids].sort().join('|');
     if (used.has(key)) continue;
     used.add(key);
-    add(splitPlan(freeRanges(busy, ids, windows, earliest), duration, busy, optionalIds));
+    const groupRanges = freeRanges(busy, ids, windows, earliest);
+    add(splitPlan(groupRanges, duration, busy, optionalIds, maxParts));
+    if (ids.length > requiredIds.length) optionalRanges.push(groupRanges);
   }
-  return plans.sort((a, b) => Number(b.allOptional) - Number(a.allOptional) || a.parts.length - b.parts.length || b.optionalMinutes - a.optionalMinutes || a.parts[0].startTime.localeCompare(b.parts[0].startTime));
+  for (const parts of mixedPlans(ranges, optionalRanges, duration, busy, optionalIds, maxParts, windows)) add(parts);
+  return plans.sort(comparePlans);
+}
+
+function comparePlans(a, b) {
+  return a.missingOptional - b.missingOptional || a.parts.length - b.parts.length || b.optionalMinutes - a.optionalMinutes || a.parts[0].startTime.localeCompare(b.parts[0].startTime);
 }
 
 module.exports = { suggestPlans };

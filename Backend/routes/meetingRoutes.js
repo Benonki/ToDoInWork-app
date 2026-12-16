@@ -8,6 +8,12 @@ module.exports = function createMeetingRoutes(controller) {
   router.post("/", controller.create);
   router.get("/notifications", controller.notifications);
   router.patch("/notifications/read", controller.markRead);
+  router.delete("/notifications/read", controller.clearRead);
+  router.get("/polls", controller.listPolls);
+  router.post("/polls", controller.createPoll);
+  router.patch("/polls/:pollId/vote", controller.vote);
+  router.patch("/polls/:pollId/finish", controller.finishPoll);
+  router.patch("/polls/:pollId/cancel", controller.cancelPoll);
   router.patch("/:meetingId/response", controller.answer);
   router.patch("/:meetingId/cancel", controller.cancel);
   return router;
