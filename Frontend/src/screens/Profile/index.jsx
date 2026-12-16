@@ -110,19 +110,6 @@ function Profile() {
   return (
       <main className="profile-page">
         <section className="profile-card">
-          <header className="profile-header">
-            <div className="profile-avatar">
-              {(user?.info?.firstName?.[0] || 'U').toUpperCase()}
-            </div>
-
-            <div>
-              <h1 className="profile-title">Profil użytkownika</h1>
-              <p className="profile-subtitle">
-                Zarządzaj podstawowymi danymi swojego konta.
-              </p>
-            </div>
-          </header>
-
           {error && (
               <p className="profile-alert profile-alert-error">
                 {error}

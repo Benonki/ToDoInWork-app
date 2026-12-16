@@ -1,5 +1,4 @@
 import { useState, useCallback } from "react";
-import { Link } from "react-router-dom";
 import Calendar from "react-calendar";
 import useMeetingData from "../Meetings/useMeetingData";
 import { getDayMeetings } from "../../api/Meetings";
@@ -35,7 +34,6 @@ export default function Home() {
           <h2 className="weekday">{selectedDate.toLocaleDateString("pl-PL", { weekday: "long" })}</h2>
           <h1 className="day">{selectedDate.toLocaleDateString("pl-PL", { day: "numeric", month: "long" })}</h1>
           <p className="year">{selectedDate.getFullYear()}</p>
-          <Link className="home-teams-link" to="/teams">Przejdź do planów zespołów</Link>
         </div>
       </div>
       {meetingsError && <div className="home-load-error" role="alert"><p>Nie udało się odświeżyć spotkań: {meetingsError}</p><button type="button" onClick={refreshMeetings}>Spróbuj ponownie</button></div>}
